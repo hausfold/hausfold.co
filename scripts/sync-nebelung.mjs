@@ -19,9 +19,10 @@
  *
  * Why a generator and not `@import url("nebelung.css")`:
  *
- *   - The site is one stylesheet, served as-is, with no build step. A second
- *     file is a second blocking request in front of the landing page's first
- *     paint, for ~40 custom properties.
+ *   - hausfold.css reaches every page through src/app/global.css's build-time
+ *     `@import`. A remote `@import url(…)` is the one request the build can't
+ *     fold in: a second blocking fetch in front of first paint, for ~40 custom
+ *     properties.
  *   - The import would have to be unconditional. hausfold.css defines its dark
  *     values twice — once under `@media (prefers-color-scheme: dark)` and once
  *     under `:root[data-theme="dark"]`, so a viewer's explicit toggle wins in
@@ -37,8 +38,8 @@
  * So: the port lands *inside* hausfold.css, between the markers below, and the
  * two dark blocks read `var(--nebelung-*)` instead of repeating ten hexes each.
  * It's the same idiom nebelung uses for scripts/gen-ports-doc.mjs, and it keeps
- * the deploy honest — .github/workflows/deploy.yml only fires on `public/**`,
- * and this script's output is a change to a file under `public/`.
+ * the deploy honest — .github/workflows/deploy.yml does not fire on
+ * `scripts/**`, and this script's output is a change to a file under `public/`.
  *
  * Only the *dark* theme is generated. Light stays hand-picked: it's a
  * paper-warm mirror, not latte, because nebelung's pastels are built for a dark
@@ -56,9 +57,7 @@
  *   - the dark `theme-color` equals crust. It is a hand-typed copy of the
  *     palette that this script does not generate — but there is exactly one of
  *     it now: `themeColor.dark` in src/lib/shared.ts, which `viewport` in
- *     src/app/layout.tsx spends on every route. This walked ten <meta>s across
- *     `public/**.html` until the landing pages became Next routes and stopped
- *     carrying heads of their own;
+ *     src/app/layout.tsx spends on every route;
  *   - public/favicon.svg's ground is crust, and its fan matches what this
  *     script would write.
  *
@@ -86,8 +85,7 @@
  * ---- the ico fallback -------------------------------------------------------
  *
  * WebKit doesn't resolve `<link rel="icon" type="image/svg+xml">`; Safari
- * falls back to /favicon.ico, which this site didn't have until 2026-08-12.
- * A rasterized copy of the six-accent sweep would be exactly the frozen
+ * falls back to /favicon.ico. A rasterized copy of the six-accent sweep would be exactly the frozen
  * palette snapshot this script exists to prevent, so favicon.ico is
  * monochrome instead — the same mark, --ink on --nebelung-crust, which sits
  * outside the accent tokens entirely and so can't go stale when PIN moves.
@@ -99,15 +97,8 @@
  * below with node:zlib and a small CRC32 — one binary file, no image
  * library, no new dependency.
  *
- * --check does NOT compare the file's raw bytes. It first tried to — caught
- * live on 2026-08-12, when the file this generator wrote on Node 22.23.1
- * failed CI's check under Node 22.23.2, same pixels, different compressed
- * bytes: zlib.deflateSync's output isn't promised stable across zlib
- * versions for identical input. So --check decodes favicon.ico back into raw
- * RGB (decodeIco, below) and compares *that* against a fresh rasterization.
- * Inflating is lossless regardless of which zlib compressed the file, so
- * pixels are the actual invariant this generator can promise; bytes weren't
- * one, they just happened to hold locally.
+ * --check compares decoded pixels, never the file's raw bytes — decodeIco,
+ * below, says why.
  *
  * That file is a real cost, not a free one: it's the first binary under
  * public/, in a repo whose "No og:image" rule (AGENTS.md) drew the line at
@@ -178,7 +169,7 @@ const RING = [
  *   wedges   90, against the wallpaper's 240. The neighbour-to-neighbour step
  *            is invisible at every size a favicon is drawn at; it bands
  *            faintly at 512, which nothing renders. Fewer wedges is a smaller
- *            file in a repo with no build step, and this one is committed.
+ *            file, and this one is committed.
  *   radius   80, which clears the tile's furthest corner from (cx, cy) — 71.8
  *            — so the fan covers every pixel the cover path later paints back.
  *   overlap  degrees added to each wedge's half-angle. Wedges are opaque and
@@ -465,8 +456,7 @@ function renderIco(pixelsBySize) {
 }
 
 /* Read one IHDR + IDAT + IEND PNG back into raw RGB — the inverse of
- * encodePng, and the reason --check compares *pixels* rather than bytes: see
- * decodeIco below for why. */
+ * encodePng. */
 function decodePng(buf) {
   const sig = buf.subarray(0, 8);
   if (!sig.equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
@@ -592,16 +582,9 @@ function decls(body) {
  * It's the one place the palette still lives outside hausfold.css, and an
  * upstream move that this script fixes in the CSS would otherwise leave the
  * browser chrome a different grey from the page, with the tool reporting
- * "matches".
- *
- * It used to be ten <meta>s, hand-copied into ten `public/**.html` heads,
- * walked here because there was no template to check instead. There is one
- * now: the eight hand-written pages became Next routes, `src/app/layout.tsx`
- * declares `viewport.themeColor` once, and Next writes both <meta>s into
- * every page in the build. So this reads the one remaining copy —
- * `themeColor.dark` in `src/lib/shared.ts` — and the "a new page owes a
- * theme-color" hazard is gone with the hand-copying: a new page cannot ship
- * without one, because no page declares its own. */
+ * "matches". There is exactly one copy — `themeColor.dark` in
+ * `src/lib/shared.ts`, which `viewport` in `src/app/layout.tsx` writes into
+ * every page — so no page can ship without it. */
 const SHARED = join(ROOT, "src", "lib", "shared.ts");
 
 function darkThemeColour() {
