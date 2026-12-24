@@ -13,26 +13,22 @@ const docs = defineDocs({
     // One extra frontmatter key over fumadocs' own: `accent`, naming which
     // product a page is about.
     //
-    // ⚠️ It is an *override*, not the source of a page's colour. Since
-    // 2026-08-12 every page takes its tree's hue at rest — mauve under
-    // /docs/haus, peach under /docs/pounce — from `data-tree`, and
-    // `accent` exists for the page that is genuinely about one product
-    // rather than about the tree it sits in. As of 2026-08-19 *no* page
-    // carries one — `rooms/launcher` was the last, and a room page wearing
-    // pounce's peach read as the whole page belonging to the app rather
-    // than to the room. The key stays because the case it exists for is
-    // real; it is just not this one. See "the borrowed accent" in
-    // `src/app/global.css`.
+    // ⚠️ It is an *override*, not the source of a page's colour. Every page
+    // takes its tree's hue at rest — mauve under /docs/haus, peach under
+    // /docs/pounce — from `data-tree`, and `accent` exists for the page that
+    // is genuinely about one product rather than about the tree it sits in.
+    // No page carries one: a room page wearing its app's hue reads as the
+    // whole page belonging to the app rather than to the room. See "the
+    // borrowed accent" in `src/app/global.css`.
     schema: pageSchema.extend({
       accent: z.enum(accents).optional(),
       // How deep the "On this page" rail goes. Fumadocs has no such key — it
-      // renders every heading — and the generated options reference carried
-      // this frontmatter unread since the Starlight port, which is where the
-      // shape comes from. It is read now, in `src/app/docs/[[...slug]]/page.tsx`.
+      // renders every heading — so it is read in
+      // `src/app/docs/[[...slug]]/page.tsx`.
       //
       // It exists for one page and would be wrong on any other: a reference
-      // rendered from a module system has one h4 per option, and 318 of them
-      // made a rail that wrapped `haus.security.touchId.passwordlessRebuild`
+      // rendered from a module system has one h4 per option, hundreds of them,
+      // which made a rail that wrapped `haus.security.touchId.passwordlessRebuild`
       // over three lines and reached nothing a reader could aim at. Stopping at the
       // namespace gives back a list you can read; the leaf names live beside
       // the prose instead, as each namespace's own index of links.
@@ -41,9 +37,9 @@ const docs = defineDocs({
       // ordinary page's rail — a hand-written page with too many headings is
       // a page with too many headings.
       tableOfContents: z.object({ maxHeadingLevel: z.number().int() }).optional(),
-      // The page's way-onward cards, moved out of the MDX body on 2026-08-16
-      // (the user's call) so they can render BELOW the prev/next pair, which
-      // the layout draws after the body. They are navigation rather than
+      // The page's way-onward cards, kept out of the MDX body so they can
+      // render BELOW the prev/next pair, which the layout draws after the
+      // body. They are navigation rather than
       // prose — every entry duplicates its target page's own title and
       // description — so leaving the search index and llms-full.txt costs
       // nothing a reader could have found only here. Rendered by the footer
@@ -142,7 +138,6 @@ const docs = defineDocs({
   },
 });
 
-// See https://fumadocs.dev/docs/headless/source-api for more info
 export const source = loader({
   baseUrl: docsRoute,
   source: docs.toFumadocsSource(),
